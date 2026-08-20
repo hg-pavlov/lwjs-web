@@ -1,0 +1,8 @@
+'use strict';
+
+const run = async (args, idata, odata) => {
+	console.log(args);
+	return { success: true, message: 'super OK', data: { } };
+}; 
+
+module.exports = { run };

@@ -1,0 +1,59 @@
+<!DOCTYPE HTML>
+<html lang="ru">
+<head>
+<style>
+* {
+	box-sizing: border-box;
+}
+.container {
+	display: inline-block;
+    width: 100%;
+    height: 100%;
+    padding: 10px;
+    text-align: center;
+}
+[api_item] {
+	display: inline-block;
+	width: 100%;
+	border: solid 1px #ddd;
+	padding: 4px 10px;
+}
+[api_tpl] {
+	display: none;
+}
+</style>
+</head>
+<body>
+
+	<div class="container">
+		<h1>User Profile</h1>
+		<div api="me/get:data">
+			<div api_field="user">
+				<div>Fullname: <span api_field="fullname">&dash;</span></div>
+				<div>Phone: <span api_field="phone">&dash;</span></div>
+				<div>Email: <span api_field="email">&dash;</span></div>
+				<div>Date: <span api_field="createdon">&dash;</span></div>
+			</div>
+		</div>
+		<div api="user/list:data" api_params="">
+			<div api_field="list">
+				<div api_tpl>
+					<div>Fullname: <span api_field="fullname"></span></div>
+					<div>Phone: <span api_field="phone"></span></div>
+					<div>Email: <span api_field="email"></span></div>
+					<div>Date: <span api_field="createdon"></span></div>
+				</div>
+			</div>
+			<div api_field="params">
+				<div api_field="offset"></div>
+				<div api_field="limit"></div>
+				<div api_field="sortby"></div>
+				<div api_field="sortdir"></div>
+			</div>
+		</div>
+	</div>
+
+	<script type="text/javascript" src="/js/script.js?v=0.0.0"></script>
+
+</body>
+</html>

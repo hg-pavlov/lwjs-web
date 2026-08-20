@@ -1,0 +1,73 @@
+<!DOCTYPE HTML>
+<html lang="ru">
+<head>
+<style>
+* {
+	box-sizing: border-box;
+}
+.container {
+	display: inline-block;
+    width: 100%;
+    height: 100%;
+    padding: 10px;
+    text-align: center;
+}
+form {
+    display: inline-block;
+    max-width: 400px;
+	padding: 10px;
+}
+.form-login {
+}
+.form-group {
+	display: inline-block;
+    width: 100%;
+	padding: 4px;
+}
+.form-group .input-text,
+.form-group .input-pass {
+	display: inline-block;
+    width: 100%;
+	padding: 4px 10px;
+    font-size: 14px;
+}
+.form-group .input-error {
+    display: inline-block;
+    width: 100%;
+    padding: 4px;
+    text-align: left;
+	font-size: 12px;
+    font-weight: 600;
+	color: brown;
+}
+form button[type=submit] {
+	margin-top: 10px;
+    padding: 4px 20px;
+    font-size: 18px;
+    font-weight: 600;
+    cursor: pointer;
+}
+</style>
+</head>
+<body>
+	<div class="container">
+		<h1>Login</h1>
+		<form class="form-login" method="post" action="auth/login">
+			<div class="form-group">
+				<input class="input-text" type="text" name="login" />
+				<span class="input-error error-login"></span>
+			</div>
+			<div class="form-group">
+				<input class="input-pass" type="password" name="password" />
+				<span class="input-error error-password"></span>
+			</div>
+			<div class="form-group">
+				<input class="input-agreement" type="checkbox" name="accepted" />
+				<span class="input-error error-agreement"></span>
+			</div>
+			<button type="submit">Enter</button>
+		</form>
+	</div>
+	<script type="text/javascript" src="/js/script.js?v=0.0.0"></script>
+</body>
+</html>
