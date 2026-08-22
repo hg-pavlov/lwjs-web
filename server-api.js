@@ -13,15 +13,17 @@ const server_ip		= settings.server.ip;
 const apiPath		= settings.api_path;
 const urlPrefix		= settings.url_prefix;
 
+const MAX_REQ_TO = 120 * 1000;
+const MAX_CONN_CNT= 1000;
+const MAX_BODY_SIZE = 1024 * 1024 * 1;
+
 
 const api = new Map(), endpoints = [];
-utils.listDir(apiPath).forEach(file => {
+utils.listDir(apiPath, '.js').forEach(file => {
 	const key = file.substring(apiPath.length).replace(/\.js$/,'');
 	api.set(key, require(file));
 	endpoints.push(key);
 }); 
-
-logger.log(`======> START API SERVER ${process.pid} <======\n${endpoints.join("\n")}\n`);
 
 
 const headers = {
@@ -39,20 +41,34 @@ const controller = (req, res) => {
 	const method = api.get(ep);
 	if (method) {
 		const body = [];
-		req.on('data', chunk => body.push(chunk));
+		let size = 0, aborted = false;
+		req.on('data', chunk => {
+			if (aborted) return;
+			if ((size += chunk.length) > MAX_BODY_SIZE) {
+				aborted = true;
+				res.writeHead(413, 'Payload Too Large', headers);
+				res.end(JSON.stringify({ success: false, message: 'Payload Too Large' }));
+				return req.destroy();
+			}
+			body.push(chunk);
+		});
 		req.on('end', () => {
+			if (aborted) return;
 			try {
 				const args = JSON.parse(body.length ? Buffer.concat(body).toString('utf8') : '{}') || {};
 
 
 				// check access permissions
 				const access_token = args?.access_token || idata?.cookies?.access; // argument has higher priority
-				args.userData = access_token ? jwt.getData(access_token) || ac.UserDataAnon : ac.UserDataAnon;
-				if (!ac.hasPermissions(ep, args.userData.groups)) {
-					if (!access_token) {
+				const userData = access_token ? jwt.getData(access_token) : null;
+				args.userData = userData || ac.UserDataAnon;
+				if (!ac.hasPermissions(ep, args.userData.groups || [])) {
+					if (!userData) {
+						// token absent or expired
 						res.writeHead(401, 'Unauthorized', headers);
 						res.end(JSON.stringify({ success: false, message: 'Unauthorized' }));
 					} else {
+						// sign is valid
 						res.writeHead(403, 'Forbidden', headers);
 						res.end(JSON.stringify({ success: false, message: 'Forbidden' }));
 					}
@@ -84,6 +100,15 @@ const controller = (req, res) => {
 		res.end(JSON.stringify({ success: false, message: 'Method not found' }));
 	}
 };
-http
-.createServer(controller)
-.listen(server_port, server_ip);
+const server = http.createServer(controller);
+server.requestTimeout = MAX_REQ_TO;
+server.maxConnections = MAX_CONN_CNT;
+ac.ready.then(() => {
+	server.listen(server_port, server_ip);
+	logger.log(`======> START API SERVER ${process.pid} <======\n${endpoints.join("\n")}\n`);
+});
+process.on('SIGTERM', () => {
+	server.close(() => process.exit(0));
+	setTimeout(() => process.exit(0), 5000).unref();
+});
+process.on('SIGINT', () => {});

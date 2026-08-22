@@ -21,6 +21,8 @@ const run = async ({ id }, idata, odata) => {
 		return out;
 	}
 
+	process.send({ cmd: 'accessctl:reload' });
+
 	out.success = true;
 	out.message = 'Deleted successfully';
 	out.data.group = group.getData();

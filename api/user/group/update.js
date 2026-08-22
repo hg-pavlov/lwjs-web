@@ -32,6 +32,8 @@ const run = async (args, idata, odata) => {
 		return out;
 	}
 
+	process.send({ cmd: 'accessctl:reload' });
+
 	out.success = true;
 	out.message = 'OK';
 	out.data.group = group.getData();
