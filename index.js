@@ -22,7 +22,7 @@ const broadcast = msg => {
 const spawn = (script, log, delay = RESTART_MIN) => {
 
 	const startedAt = Date.now();
-	const child = cp.fork(path.join(ROOT, script), [], { cwd: ROOT, stdio: ['pipe', log.logfd, log.errfd, 'ipc'], });
+	const child = cp.fork(path.join(ROOT, script), [], { cwd: ROOT, stdio: log.ipcio(), });
 	child.on('error', err => log.err(`${script}: ${err}`));
 	child.on('message', msg => { if (commands.includes(msg?.cmd)) broadcast(msg); });
 	child.on('exit', (code, sig) => {
