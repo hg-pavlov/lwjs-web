@@ -43,20 +43,29 @@ const headers = {
 };
 const controller = (req, res) => {
 
+	const raw = req.url;
+	const qi = raw.indexOf('?');
+
 	const idata = {
 		headers: req.headers,
 		cookies: utils.parseCookies(req.headers.cookie),
-		params: utils.parseQueryParams(req.url),
+		params: utils.parseQueryParams(raw),
 	};
 	const odata = { code: 200, message: 'OK', headers: {}, body: '' };
 
-	const url = req.url.replace(/\?.*$/,'');
-	let pageKey = url.substring(urlPrefix.length);
+	let pageKey;
+	try {
+		pageKey = decodeURIComponent(qi < 0 ? raw : raw.slice(0,qi)).substring(urlPrefix.length);
+	} catch(e) {
+		res.writeHead(400, 'Bad Request', headers);
+		res.end(pages.get('error/400')?.page || '');
+		return;
+	}
 
-	if (pageKey.endsWith('/index')) {
+	if (pageKey === 'index' || pageKey.endsWith('/index')) {
 		odata.code = 301;
 		odata.message = 'Moved Permanently';
-		odata.headers['Location'] = urlPrefix + pageKey.replace(/\/index$/,'/');
+		odata.headers['Location'] = urlPrefix + pageKey.slice(0,-5);
 		pageKey = 'error/301';
 	} else if (!pageKey || pageKey.endsWith('/')) {
 		pageKey += 'index';

@@ -33,11 +33,21 @@ const headers = {
 };
 const controller = (req, res) => {
 
+	const raw = req.url;
+	const qi = raw.indexOf('?');
+	const url = qi < 0 ? raw : raw.slice(0,qi);
+
 	const idata = { headers: req.headers, cookies: utils.parseCookies(req.headers.cookie) };
 
-	const url = req.url;
+	if (!url.startsWith(urlPrefix)) {
+		res.writeHead(400, 'Bad Request', headers);
+		res.end('');
+		return;
+	}
+
 	const ep = url.substring(urlPrefix.length); // .split('/').filter(el => !!el).join('/');
 
+	const reqfrom = req.headers['x-forwarded-for'] || req.socket.remoteAddress;
 	const method = api.get(ep);
 	if (method) {
 		const body = [];
@@ -57,7 +67,6 @@ const controller = (req, res) => {
 			try {
 				const args = JSON.parse(body.length ? Buffer.concat(body).toString('utf8') : '{}') || {};
 
-
 				// check access permissions
 				const access_token = args?.access_token || idata?.cookies?.access; // argument has higher priority
 				const userData = access_token ? jwt.getData(access_token) : null;
@@ -76,7 +85,6 @@ const controller = (req, res) => {
 					return;
 				}
 
-
 				const odata = { code: 200, message: 'OK', headers: {}, cookies: [] };
 				method.run(args, idata, odata)
 				.then(result => {
@@ -84,15 +92,22 @@ const controller = (req, res) => {
 					res.writeHead(odata.code, odata.message, Object.assign(odata.headers, headers));
 					res.end(JSON.stringify(result));
 				}).catch(error => {
-					logger.err(error);
+					logger.err(`${reqfrom} ${ep}: ${error.stack || error}`);
 					res.writeHead(500, 'Internal Server Error', headers);
 					res.end(JSON.stringify({ success: false, message: 'Internal method error' }));
 				});
 			} catch(error) {
-				logger.err(error);
-				logger.err(Buffer.concat(body).toString('utf8'));
-				res.writeHead(500, 'Internal Server Error', headers);
-				res.end(JSON.stringify({ success: false, message: 'Invalid parameter' }));
+				if (error instanceof SyntaxError) {
+					// bad request
+					logger.err(`${reqfrom} ${ep}: invalid JSON, ${size} bytes, content-type: ${req.headers['content-type']}`);
+					res.writeHead(400, 'Bad Request', headers);
+					res.end(JSON.stringify({ success: false, message: 'Invalid parameter' }));
+				} else {
+					// internal error
+					logger.err(`${reqfrom} ${ep}: ${error.stack || error}`);
+					res.writeHead(500, 'Internal Server Error', headers);
+					res.end(JSON.stringify({ success: false, message: 'Internal method error' }));
+				}
 			}
 		});
 	} else {
